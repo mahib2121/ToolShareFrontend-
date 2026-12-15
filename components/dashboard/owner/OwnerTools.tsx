@@ -204,28 +204,7 @@ export default function OwnerTools({ ownerId }: OwnerToolsProps) {
   // IMAGE CHANGE
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-
-    if (!selectedFile) {
-      setImage(null);
-      return;
-    }
-
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(selectedFile.type)) {
-      toast.error("Only JPG, JPEG, PNG or WEBP images are allowed.");
-      e.target.value = "";
-      return;
-    }
-
-    if (selectedFile.size > 2 * 1024 * 1024) {
-      toast.error("Image size must be less than 2MB.");
-      e.target.value = "";
-      return;
-    }
-
-    setImage(selectedFile);
+    setImage(e.target.files?.[0] ?? null);
   };
 
   // SUBMIT
@@ -283,9 +262,38 @@ export default function OwnerTools({ ownerId }: OwnerToolsProps) {
       return;
     }
 
-    if (!editingTool && !image) {
-      toast.error("Tool image is required");
+    // Length limits from the API
+    if (form.tool_name.trim().length > 150) {
+      toast.error("Tool name must be at most 150 characters");
       return;
+    }
+
+    if (form.brand.trim().length > 100) {
+      toast.error("Brand must be at most 100 characters");
+      return;
+    }
+
+    if (form.location.trim().length > 255) {
+      toast.error("Location must be at most 255 characters");
+      return;
+    }
+
+    // Image: required on create; JPG, PNG or WEBP up to 2 MB
+    if (!editingTool && !image) {
+      toast.error("Please upload a tool image");
+      return;
+    }
+
+    if (image) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
+        toast.error("Image must be a JPG, PNG or WEBP file");
+        return;
+      }
+
+      if (image.size > 2 * 1024 * 1024) {
+        toast.error("Image must be 2 MB or smaller");
+        return;
+      }
     }
 
     try {
@@ -338,12 +346,12 @@ export default function OwnerTools({ ownerId }: OwnerToolsProps) {
       setShowForm(false);
       resetForm();
     } catch (error: any) {
-      console.error("Tool save error:", error);
-
       const message = error?.response?.data?.message;
 
+      console.error("Tool save error:", error?.response?.data ?? error);
+
       if (Array.isArray(message)) {
-        toast.error(message[0]);
+        toast.error(message.join(", "));
       } else {
         toast.error(message || "Something went wrong");
       }

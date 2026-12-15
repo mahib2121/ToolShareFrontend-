@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDeadline, imageUrl } from "@/lib/utils";
+import ToolReview from "./ToolReview";
 
 export type OrderStatus =
   | "pending"
@@ -735,8 +736,9 @@ export default function RecentOrders({
                       {order.tools.map((tool) => (
                         <div
                           key={tool.id}
-                          className="flex items-center gap-3 border border-ink/12 bg-paper/50 p-3"
+                          className="border border-ink/12 bg-paper/50"
                         >
+                          <div className="flex items-center gap-3 p-3">
                           {/* TOOL IMAGE */}
 
                           <div className="size-16 shrink-0 overflow-hidden border border-ink/10 bg-paper">
@@ -785,6 +787,13 @@ export default function RecentOrders({
                               ).toLocaleString()}
                             </p>
                           </div>
+                          </div>
+
+                          {/* REVIEW (completed rentals only) */}
+
+                          {displayStatus === "completed" && (
+                            <ToolReview orderId={order.id} toolId={tool.id} />
+                          )}
                         </div>
                       ))}
                     </div>

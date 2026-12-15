@@ -161,27 +161,57 @@ export function Navbar() {
         setIsLoggedIn(true);
 
         try {
-          const response = await api.get(`/${role}/${decoded.sub}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
+          // Each role loads its profile differently:
+          // renter → GET /renter/:id, owner → GET /owner/me,
+          // admin → no profile route, so use what admin login saved.
+          let data: Record<string, unknown>;
 
-          const data = response.data;
+          if (role === "admin") {
+            const savedAdmin = localStorage.getItem("admin_user");
+
+            if (!savedAdmin) {
+              throw new Error("Admin profile not found");
+            }
+
+            data = JSON.parse(savedAdmin);
+          } else {
+            const url =
+              role === "owner" ? "/owner/me" : `/renter/${decoded.sub}`;
+
+            const response = await api.get(url, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            });
+
+            data = response.data;
+          }
+
+          const pick = (...keys: string[]) => {
+            for (const key of keys) {
+              const value = data[key];
+
+              if (typeof value === "string" || typeof value === "number") {
+                return value;
+              }
+            }
+
+            return undefined;
+          };
 
           setUser({
-            id:
-              data.id ||
-              data.renterId ||
-              data.ownerId ||
-              data.adminId ||
-              decoded.sub,
+            id: pick("id", "renterId", "admin_id") ?? decoded.sub,
 
-            fullName: data.fullName || data.name || data.username || "User",
+            fullName: String(
+              pick("fullName", "full_name", "name") ??
+                (decoded.email?.split("@")[0] || "User"),
+            ),
 
-            email: data.email || decoded.email,
+            email: String(pick("email") ?? decoded.email),
 
-            profileImage: data.profileImage || data.avatar || null,
+            profileImage:
+              (pick("profileImage", "profile_image") as string | undefined) ??
+              null,
 
             role,
             dashboardUrl,
